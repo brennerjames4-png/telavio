@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { listings, photos } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { uploadFile } from "@/lib/r2";
+import { z } from "zod";
 import { withSignedUrls } from "@/lib/photos";
 import { v4 as uuidv4 } from "uuid";
 
@@ -76,6 +77,62 @@ export async function POST(
     console.error("Photo upload error:", error);
     return NextResponse.json(
       { error: "Failed to upload photos" },
+      { status: 500 }
+    );
+  }
+}
+
+const reorderSchema = z.object({
+  order: z.array(z.string().uuid()),
+});
+
+export async function PATCH(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await params;
+
+  // Verify ownership
+  const [listing] = await db
+    .select({ agentId: listings.agentId })
+    .from(listings)
+    .where(eq(listings.id, id))
+    .limit(1);
+
+  if (!listing || listing.agentId !== session.user.id) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  try {
+    const body = await req.json();
+    const { order } = reorderSchema.parse(body);
+
+    // Update each photo's sortOrder
+    await Promise.all(
+      order.map((photoId, index) =>
+        db
+          .update(photos)
+          .set({ sortOrder: index })
+          .where(and(eq(photos.id, photoId), eq(photos.listingId, id)))
+      )
+    );
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: error.issues[0].message },
+        { status: 400 }
+      );
+    }
+    console.error("Photo reorder error:", error);
+    return NextResponse.json(
+      { error: "Failed to reorder photos" },
       { status: 500 }
     );
   }

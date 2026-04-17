@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { agents, listings, photos } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
-import { withSignedUrls } from "@/lib/photos";
+import { eq, and, inArray } from "drizzle-orm";
+import { getPresignedUrl } from "@/lib/r2";
 
 export async function GET(
   _req: Request,
@@ -16,8 +16,8 @@ export async function GET(
       name: agents.name,
       slug: agents.slug,
       phone: agents.phone,
-      logoUrl: agents.logoUrl,
-      brandColor: agents.brandColor,
+      logoKey: agents.logoKey,
+      licenseNumber: agents.licenseNumber,
     })
     .from(agents)
     .where(eq(agents.slug, slug))
@@ -27,6 +27,12 @@ export async function GET(
     return NextResponse.json({ error: "Agent not found" }, { status: 404 });
   }
 
+  // Compute presigned URL for profile photo
+  let logoUrl: string | null = null;
+  if (agent.logoKey) {
+    logoUrl = await getPresignedUrl(agent.logoKey);
+  }
+
   const agentListings = await db
     .select()
     .from(listings)
@@ -34,19 +40,55 @@ export async function GET(
       and(eq(listings.agentId, agent.id), eq(listings.status, "active"))
     );
 
-  const listingsWithPhotos = await Promise.all(
-    agentListings.map(async (listing) => {
-      const listingPhotos = await db
-        .select()
-        .from(photos)
-        .where(eq(photos.listingId, listing.id))
-        .orderBy(photos.sortOrder);
-      return { ...listing, photos: await withSignedUrls(listingPhotos) };
-    })
-  );
+  // Fetch ALL photos in one query instead of N+1
+  const listingIds = agentListings.map((l) => l.id);
+  let allPhotos: (typeof photos.$inferSelect)[] = [];
+  if (listingIds.length > 0) {
+    allPhotos = await db
+      .select()
+      .from(photos)
+      .where(inArray(photos.listingId, listingIds))
+      .orderBy(photos.sortOrder);
+  }
+
+  // Batch generate presigned URLs — 10 concurrent at a time to avoid timeout
+  const BATCH_SIZE = 10;
+  const signedPhotos = [...allPhotos];
+  for (let i = 0; i < signedPhotos.length; i += BATCH_SIZE) {
+    const batch = signedPhotos.slice(i, i + BATCH_SIZE);
+    const urls = await Promise.all(
+      batch.map((p) => getPresignedUrl(p.key, 604800))
+    );
+    for (let j = 0; j < batch.length; j++) {
+      signedPhotos[i + j] = { ...signedPhotos[i + j], url: urls[j] };
+    }
+  }
+
+  // Group photos by listing ID
+  const photosByListing = new Map<
+    string,
+    (typeof photos.$inferSelect)[]
+  >();
+  for (const photo of signedPhotos) {
+    const arr = photosByListing.get(photo.listingId) || [];
+    arr.push(photo);
+    photosByListing.set(photo.listingId, arr);
+  }
+
+  const listingsWithPhotos = agentListings.map((listing) => ({
+    ...listing,
+    photos: photosByListing.get(listing.id) || [],
+  }));
 
   return NextResponse.json({
-    agent,
+    agent: {
+      id: agent.id,
+      name: agent.name,
+      slug: agent.slug,
+      phone: agent.phone,
+      licenseNumber: agent.licenseNumber,
+      logoUrl,
+    },
     listings: listingsWithPhotos,
   });
 }

@@ -22,7 +22,7 @@ export default function ListingMarker({
   isActive,
   onClick,
 }: ListingMarkerProps) {
-  const color = type === "rent" ? "#16a34a" : "#2563eb";
+  const accent = type === "rent" ? "#10b981" : "#8b5cf6";
 
   return (
     <Marker
@@ -34,27 +34,50 @@ export default function ListingMarker({
         onClick(id);
       }}
     >
-      <div className="cursor-pointer group" style={{ transform: isActive ? "scale(1.15)" : "scale(1)", transition: "transform 0.2s" }}>
+      <div
+        className="cursor-pointer relative"
+        style={{
+          transform: isActive ? "scale(1.1)" : "scale(1)",
+          transition: "all 0.2s cubic-bezier(0.22, 1, 0.36, 1)",
+          zIndex: isActive ? 10 : 1,
+        }}
+      >
+        {isActive && (
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              background: accent,
+              animation: "pulseRing 1.5s cubic-bezier(0, 0, 0.2, 1) infinite",
+            }}
+          />
+        )}
         <div
-          className="px-2 py-1 rounded-full text-white text-xs font-bold whitespace-nowrap shadow-lg"
+          className="relative px-2.5 py-1 rounded-full whitespace-nowrap"
           style={{
-            backgroundColor: color,
-            border: isActive ? "2px solid white" : "none",
+            background: isActive ? accent : "#0f172a",
+            color: "#fff",
+            fontSize: "11px",
+            fontWeight: 700,
+            letterSpacing: "-0.02em",
+            border: isActive ? "2px solid #fff" : "none",
             boxShadow: isActive
-              ? `0 0 0 2px ${color}, 0 2px 8px rgba(0,0,0,0.3)`
-              : "0 2px 6px rgba(0,0,0,0.2)",
+              ? `0 4px 16px ${accent}50`
+              : "0 2px 8px rgba(0,0,0,0.2)",
           }}
         >
           {formatPrice(price, type)}
         </div>
-        <div
-          className="w-0 h-0 mx-auto"
-          style={{
-            borderLeft: "6px solid transparent",
-            borderRight: "6px solid transparent",
-            borderTop: `6px solid ${color}`,
-          }}
-        />
+        <div className="flex justify-center -mt-px">
+          <div
+            style={{
+              width: 0,
+              height: 0,
+              borderLeft: "5px solid transparent",
+              borderRight: "5px solid transparent",
+              borderTop: `5px solid ${isActive ? accent : "#0f172a"}`,
+            }}
+          />
+        </div>
       </div>
     </Marker>
   );

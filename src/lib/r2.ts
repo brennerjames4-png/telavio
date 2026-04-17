@@ -52,3 +52,27 @@ export async function getPresignedUrl(
   });
   return getSignedUrl(s3, command, { expiresIn });
 }
+
+/**
+ * Fetch an object's body from B2 straight into a Buffer. Used by the
+ * submission-packet endpoint to bundle lease agreement + thread attachments
+ * into a ZIP without round-tripping through a browser.
+ */
+export async function downloadFile(key: string): Promise<Buffer> {
+  const res = await s3.send(
+    new GetObjectCommand({
+      Bucket: process.env.B2_BUCKET_NAME!,
+      Key: key,
+    })
+  );
+  if (!res.Body) {
+    throw new Error(`Empty body for ${key}`);
+  }
+  // AWS SDK v3 returns a Web stream in Node 18+; we normalise to Buffer.
+  const chunks: Uint8Array[] = [];
+  // @ts-expect-error - Body is a ReadableStream or similar async iterable
+  for await (const chunk of res.Body) {
+    chunks.push(chunk as Uint8Array);
+  }
+  return Buffer.concat(chunks);
+}

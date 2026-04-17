@@ -5,14 +5,45 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { agents } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { getPresignedUrl } from "@/lib/r2";
 
 const updateProfileSchema = z.object({
   name: z.string().min(2).optional(),
   phone: z.string().optional(),
-  brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(6).optional(),
 });
+
+export async function GET() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const [agent] = await db
+    .select({
+      id: agents.id,
+      name: agents.name,
+      email: agents.email,
+      slug: agents.slug,
+      phone: agents.phone,
+      logoKey: agents.logoKey,
+    })
+    .from(agents)
+    .where(eq(agents.id, session.user.id))
+    .limit(1);
+
+  if (!agent) {
+    return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+  }
+
+  let logoUrl: string | null = null;
+  if (agent.logoKey) {
+    logoUrl = await getPresignedUrl(agent.logoKey);
+  }
+
+  return NextResponse.json({ ...agent, logoUrl, logoKey: undefined });
+}
 
 export async function PUT(req: Request) {
   const session = await auth();
@@ -28,7 +59,6 @@ export async function PUT(req: Request) {
 
     if (data.name) updateData.name = data.name;
     if (data.phone !== undefined) updateData.phone = data.phone;
-    if (data.brandColor) updateData.brandColor = data.brandColor;
 
     // Handle password change
     if (data.newPassword) {
@@ -73,8 +103,6 @@ export async function PUT(req: Request) {
         email: agents.email,
         slug: agents.slug,
         phone: agents.phone,
-        brandColor: agents.brandColor,
-        logoUrl: agents.logoUrl,
       });
 
     return NextResponse.json(updated);

@@ -2,7 +2,10 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f172a;
+  --accent: #6366f1;
+  --accent-rent: #10b981;
+  --accent-sale: #8b5cf6;
 }
 
 @theme inline {
@@ -14,18 +17,112 @@
 body {
   background: var(--background);
   color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Mapbox popup overrides */
-.mapboxgl-popup-content {
+/* ── Keyframes ── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideRight {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes pulseRing {
+  0%   { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(2); opacity: 0; }
+}
+@keyframes slideInBottom {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+@keyframes filterPanelIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.animate-slide-up    { animation: slideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-slide-right { animation: slideRight 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-in     { animation: fadeIn 0.25s ease both; }
+.animate-scale-in    { animation: scaleIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-slide-in-bottom { animation: slideInBottom 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-filter-in { animation: filterPanelIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ── MapLibre ── */
+.maplibregl-popup { z-index: 10 !important; }
+.maplibregl-popup-content {
   padding: 0 !important;
-  border-radius: 0.75rem !important;
+  border-radius: 14px !important;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0,0,0,0.04) !important;
+  border: none !important;
+  background: #fff !important;
+  animation: scaleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.maplibregl-popup-close-button { display: none !important; }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #fff !important; }
+
+.maplibregl-ctrl-group {
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
+  border: 1px solid #e5e7eb !important;
+}
+.maplibregl-ctrl-group button {
+  width: 34px !important;
+  height: 34px !important;
 }
 
-.mapboxgl-popup-close-button {
-  font-size: 18px;
-  padding: 4px 8px;
-  color: #6b7280;
+/* ── Sidebar scroll ── */
+.sidebar-scroll::-webkit-scrollbar { width: 4px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 100px; }
+.sidebar-scroll::-webkit-scrollbar-thumb:hover { background: #d1d5db; }
+.sidebar-scroll { scrollbar-width: thin; scrollbar-color: #e5e7eb transparent; }
+
+.detail-scroll::-webkit-scrollbar { width: 0; }
+
+/* ── Card hover ── */
+.card-img-zoom { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .card-img-zoom { transform: scale(1.04); }
+
+/* ── Photo gradient ── */
+.photo-gradient { background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 50%); }
+
+/* ── Stagger ── */
+.stagger-item { animation: slideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stagger-item:nth-child(1) { animation-delay: 0ms; }
+.stagger-item:nth-child(2) { animation-delay: 40ms; }
+.stagger-item:nth-child(3) { animation-delay: 80ms; }
+.stagger-item:nth-child(4) { animation-delay: 120ms; }
+.stagger-item:nth-child(5) { animation-delay: 160ms; }
+.stagger-item:nth-child(6) { animation-delay: 200ms; }
+.stagger-item:nth-child(7) { animation-delay: 240ms; }
+.stagger-item:nth-child(8) { animation-delay: 280ms; }
+
+/* ── Mobile ── */
+.mobile-sheet::-webkit-scrollbar { width: 0; }
+.mobile-sheet { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ── Active card accent ── */
+.card-active-accent { position: relative; }
+.card-active-accent::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 8px; bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  z-index: 1;
 }

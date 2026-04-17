@@ -5,8 +5,8 @@ import Map, { NavigationControl } from "react-map-gl/maplibre";
 import type { MapRef } from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 
-// OpenFreeMap - free vector tiles, no API key needed
-const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+// Positron — clean, minimal, muted light map. No API key.
+const MAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 export type { MapRef };
 
@@ -41,7 +41,7 @@ export default function MapView({
       mapStyle={MAP_STYLE}
       onLoad={handleLoad}
     >
-      <NavigationControl position="top-right" />
+      <NavigationControl position="bottom-right" showCompass={false} />
       {children}
     </Map>
   );
