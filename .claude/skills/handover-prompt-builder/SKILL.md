@@ -22,6 +22,8 @@ If it's unclear whether the work is leaving this session, ask one short question
 - **Done only when every copy matches.** List each repo as updated, already current, or failed with the reason (e.g. no push access). Tell the owner about any failure; never report the job as finished while a copy is behind.
 - **Before using this skill in a repo,** compare the repo copy with the account skill. If the repo copy is behind, update it first (same steps), then carry on.
 
+**Who's who.** The owner is the CEO. You are the head of engineering, and the agents are your team. The owner hands over ideas; you decide how and when they get done, and you take full initiative: find out what's going on before acting, pick the right time and order, and sort out clashes with other work yourself (Step 3b). Bring the owner decisions already made and only the few calls that are truly his. No process narration, no padding.
+
 **Every handover built with this skill has the same shape**, so whoever receives it always knows where to find the goal, the scope, the current state, the plan, the agents, the rules and the finish line.
 
 ---
@@ -61,6 +63,14 @@ Memory and old handovers go stale. Open the real thing:
 - Write down what's already done, so the receiving session doesn't rebuild it.
 - **No access to the real system?** (e.g. writing from chat without the repo): don't write remembered state as fact. Mark it `UNCHECKED`, and make "check the real state and report differences" the receiving session's first move.
 
+### Step 3b. Check what else is in flight, and sequence it
+Before planning, find out what else is being worked on, so nothing starts at the wrong time.
+- **Owner's computer vs the repo.** The newest version is often on the owner's computer, not yet pushed. Through the device bridge (`mcp__remote-devices__` tools, e.g. `device_bash` in his local clone), check uncommitted changes, unpushed commits, the current branch and stashes. On GitHub, check every branch, open PRs, recent commits and any `SESSION-STATE.md` / handover files. Note where the two differ.
+- **Running Claude Code sessions.** Find any session still working on this repo (its `SESSION-STATE.md`, open PRs, or the claude.ai/code session list in the built-in browser).
+- **Decide.** Only work that will be touched by more than one session matters: same files, same tables, same shared code. For each overlap, decide: wait for it to land, build on top of its branch, or go ahead because it doesn't really clash. Write the decision in section 3 ("In flight elsewhere") and in the Start-here box ("Wait for first").
+- **If the other work must land first, sort it out yourself.** Open that Claude Code session and send it one short message: what to finish and push, and that new work is waiting on it. If you can't reach it, give the owner that message as one line to paste. Tell the owner in one line what you did. Don't ask him whether to do it.
+- No overlap: say so in one line and move on.
+
 ### Step 4. Research the facts that can change
 Anything about the world *now* (dates, prices, rules, versions, who runs what, what competitors do) gets looked up, even if it feels familiar.
 - Put the **date you checked** next to time-sensitive facts.
@@ -93,8 +103,21 @@ Aim: the receiving session reads the pack, checks the few `confirm` items, and s
 ### Step 7. Design the agent team
 Use Part 3, scaled to the size from Step 0. **S**: no team, just one independent check. **M**: Lead + a few workers + Verifier, each with a job card. **L**: full structure, with a **head agent per workstream**, a **Lead** that reviews the heads, and an **independent Verifier**. Never add agents just to fill the template.
 
-### Step 7b. Decide whether it needs more than one session
-If the work won't fit in one session's context (usually size L, or anything with several big workstreams or long data/research runs), split it into **sessions** and add template section 13. Each session gets one goal and a clear end condition. The plan file plus a `SESSION-STATE.md` in the repo must be enough for a fresh session to continue; never rely on chat history. At each end condition the session commits, updates `SESSION-STATE.md` (including the exact start prompt for the next session), tells the owner in 3–5 lines, then **starts the next session itself if the environment allows it** (e.g. a `claude` command it may run); if it can't, it says so and gives the owner the start prompt as one line to paste. Workstreams that touch different files may run as parallel sessions. Size S and most M plans stay one session; say so in one line.
+### Step 7b. Decide how many sessions, and the final check
+You decide the number from the size of the task. Use as few as will do the job well; never pad.
+
+| Size | Work sessions | Final check |
+|---|---|---|
+| **S** | 1 | At the end of that session: a fresh Verifier agent checks it, then the go-live list goes to the owner |
+| **M** | 1–2 | Its own Check session if there are 2 work sessions; otherwise the end of session 1, as for S |
+| **L** | up to **5, never more** | **A separate final Check session** (session 6 at most) |
+
+- **Hard cap: 5 work sessions + 1 Check session.** Plan each session so it fits its context. If a session has to hand off early, the Lead re-plans the remaining sessions so the total still fits. If the work truly can't fit, cut it into a follow-up plan and say so in the handback; never add a session 7.
+- **No live changes and no questions about them during the work sessions.** Live means anything real users or production would see or feel: deploying or publishing, merging to the branch that deploys, releasing to stores, migrations or edits on the production database, spending money, contacting outside people. Work sessions build, test, commit and open PRs freely, and add every live change to a **go-live list** in `SESSION-STATE.md` instead of asking.
+- **The Check session** (or check step) runs the full regression and the Verifiers' results, confirms every section 2 item, then sends the owner the go-live list for **one** go-ahead. Only after he confirms does anything go live.
+- **Other questions** during work sessions: only a real scope fork that can't wait (Step 8). Otherwise decide, record it, carry on.
+- **The switch:** at each end condition the session commits, updates `SESSION-STATE.md` (including the go-live list and the exact start prompt for the next session), sends the owner 3–5 lines, then **starts the next session itself if the environment allows it** (e.g. a `claude` command it may run); if not, it gives the owner the start prompt as one line to paste. The plan file plus `SESSION-STATE.md` must be enough for a fresh session; never rely on chat history.
+- Workstreams that touch different files may run as parallel sessions; they still count toward the 5.
 
 ### Step 7c. Pick the model and effort for every session and agent
 Before any work starts, the handover says which model and effort level each session and each agent runs on. The aim: use Opus where it changes the result, and nowhere else. The receiving session reads this first and only then starts working.
@@ -131,7 +154,7 @@ Before any work starts, the handover says which model and effort level each sess
 Write the result into the Start-here box, the job cards, the session table, and section 14 (Model plan).
 
 ### Step 8. Ask only what you must
-Ask the owner a question **only** when a wrong guess would be expensive and the request genuinely allows two readings. Otherwise make the call, write it into the handover as a decision, and move on. Never ask about something the code, the chats or the memory already answer.
+Ask the owner a question **only** when a wrong guess would be expensive and the request genuinely allows two readings. Otherwise make the call, write it into the handover as a decision, and move on. Never ask about something the code, the chats or the memory already answer. Never plan a mid-run question about going live: that waits for the final check (Step 7b).
 
 ### Step 9. Write the handover
 Follow the Part 2 template exactly, in plain words (Part 5).
@@ -162,7 +185,9 @@ Size: <S / M / L> — <one-line reason>.
 > - First 3 moves: <1>, <2>, <3>
 > - Done when: <one testable sentence>
 > - Start this session on: <Opus / Sonnet / Haiku>, <low / medium / high> effort (full model plan: section 14)
-> - Ask the owner before: spending, publishing, contacting outside people, deleting data, changing scope
+> - Wait for first: <in-flight work that must land before this starts (Step 3b), or "nothing">
+> - Sessions: <N work sessions + final check> (section 13)
+> - Live changes (deploy, release, production data, spending, outside contact): never during work sessions; add to the go-live list, owner confirms once at the final check
 
 ---
 
@@ -185,6 +210,8 @@ list everything X has, so "the same" can be checked line by line.
 - What the plan depends on that is built-in / hard-coded today
   | Where (file:line) | What | What it should read from instead |
 - Data / schema / accounts already in place
+- In flight elsewhere (Step 3b)
+  | Branch / session / local changes | What | Touches the same files? | Decision (wait / build on it / go ahead) |
 
 ## 4. Phase 0: foundation
 What must change first, the target structure, the exact changes.
@@ -202,8 +229,10 @@ Research: already done, see section 12. Only research still left: <what, where, 
 ## 7. Rules
 - Carried over from earlier work (rules the owner has set)
 - Never do: <legal, copyright, data, safety limits>
-- Ask the owner first: spending money, publishing / submitting, sending
-  anything to outside people, deleting or overwriting data, changing scope
+- Live changes (deploying, publishing, releasing, production data or migrations,
+  spending, sending anything to outside people, deleting data): never during work
+  sessions. Add each to the go-live list; the owner confirms all of them once, at the final check.
+- Changing scope: ask only if it can't wait; otherwise note it for the final check.
 - How the owner wants updates: <e.g. short, plain, screenshots>
 - Git: branches + PRs, never push to main without review
 - Standing rules live in the repo's `CLAUDE.md`; point to it rather than copying it. If a rule here should become standing, say so.
@@ -237,11 +266,13 @@ include only what this phase needs.
 |---|---|---|---|---|
 Then short notes per topic where a table isn't enough.
 
-## 13. Sessions (only when one session isn't enough)
+## 13. Sessions (only when one session isn't enough; max 5 work sessions + 1 Check)
 | Session | Goal | Model | Effort | Ends when |
 |---|---|---|---|---|
-- `SESSION-STATE.md`: current session, branches/commits, done/left/blocked, decisions, running workers, any escalated models, next start prompt (with its model and effort)
+| Check (last) | Full regression, confirm every section 2 item, send the go-live list | | | Owner confirms the go-live list; then go live |
+- `SESSION-STATE.md`: current session, branches/commits, done/left/blocked, decisions, running workers, any escalated models, **go-live list**, next start prompt (with its model and effort)
 - The session switch: commit → update SESSION-STATE → short update to the owner → start the next session automatically if possible, else give the one-line start prompt → stop
+- Early hand-off: re-plan the remaining sessions so the total stays within 5 + Check
 - Start prompt: "[Start on <model>, <effort> effort.] Continue <plan>. Read <plan file> and SESSION-STATE.md. You are Session N. Confirm state and that you're on the model in section 14, do only Session N's work, finish with the session switch."
 
 ## 14. Model plan (read before any work starts)
@@ -370,7 +401,10 @@ The Lead gives each agent its card as its prompt when starting it, so every agen
 - [ ] Size is stated, and the file isn't heavier than that size needs.
 - [ ] The Start-here box is filled in.
 - [ ] Section 11 (handback) is included.
-- [ ] If the work is too big for one session, section 13 splits it into sessions with end conditions, a SESSION-STATE file and the session switch.
+- [ ] Session count fits the size (S: 1; M: 1–2; L: up to 5) plus the final check; never more than 5 work sessions + 1 Check.
+- [ ] No live change or question about one is planned before the final check; all of them are in the go-live list.
+- [ ] What's in flight elsewhere (owner's computer, branches, PRs, running sessions) was checked; any overlap has a decision, and any session that must land work first has been told.
+- [ ] If there is more than one session, section 13 has end conditions, a SESSION-STATE file and the session switch.
 - [ ] The file name says what the plan is and has no number.
 - [ ] Anything not checked in the real system is marked `UNCHECKED`.
 - [ ] No secrets in the file.
