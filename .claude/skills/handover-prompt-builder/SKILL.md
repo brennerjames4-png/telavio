@@ -21,6 +21,7 @@ If it's unclear whether the work is leaving this session, ask one short question
 - **Which repos:** every repo from `list_repos` that has a copy, plus any new repo the owner builds apps in (add a copy there too). Check the list each time; don't rely on a remembered one.
 - **Done only when every copy matches.** List each repo as updated, already current, or failed with the reason (e.g. no push access). Tell the owner about any failure; never report the job as finished while a copy is behind.
 - **Before using this skill in a repo,** compare the repo copy with the account skill. If the repo copy is behind, update it first (same steps), then carry on.
+- **Safety net:** a daily scheduled task ("Handover skill sync") compares every copy with the account skill and fixes any that fell behind, so an edit made from a claude.ai chat, where no session can push, still reaches every repo within a day. Sessions that can push should still do it straight away.
 
 **Who's who.** The owner is the CEO. You are the head of engineering, and the agents are your team. The owner hands over ideas; you decide how and when they get done, and you take full initiative: find out what's going on before acting, pick the right time and order, and sort out clashes with other work yourself (Step 3b). Bring the owner decisions already made and only the few calls that are truly his. No process narration, no padding.
 
@@ -162,10 +163,11 @@ Follow the Part 2 template exactly, in plain words (Part 5).
 ### Step 10. Check it, then deliver
 - Run the Part 4 checklist. Fix anything that fails.
 - Save as an `.md` file whose name says what the plan is, with **no number**: `<project>-<what-the-plan-is>.md` in lowercase with hyphens (e.g. `ski-app-five-new-areas.md`, `vessla-invoice-sync.md`). Refer to earlier handovers by what they are ("the marketing plan"), not by number.
+- **Save it into the matching claude.ai project** (the same one the file-chat-to-project skill would pick, e.g. Ski App, Vessla, NFM/UGMP), under the same file name, so later chats and sessions in that project find it without pasting. If this session is attached to that project, use the Projects tool (`project_write`). Otherwise use the built-in browser and the project docs endpoint the filing skill uses (`POST /api/organizations/<org>/projects/<uuid>/docs` with `file_name` and `content`; to replace, delete the existing doc of that name first). If neither works, say so in one line and carry on.
 - Send the file. In the reply: 3–6 lines on what's in it, the choices you made, anything the owner must confirm, and **which model and effort to open the first session on** (the owner sets this before pasting the prompt). Don't repeat the file's content.
 
 ### Step 11. When the owner asks for changes
-Edit the same file (don't start a new one), keep it consistent everywhere the change touches (tables, order of work, first moves, agent cards), and send it again with a one-line note of what changed.
+Edit the same file (don't start a new one), keep it consistent everywhere the change touches (tables, order of work, first moves, agent cards), replace the copy saved in the project, and send it again with a one-line note of what changed.
 
 ---
 
