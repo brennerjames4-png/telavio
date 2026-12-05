@@ -102,7 +102,7 @@ Aim: the receiving session reads the pack, checks the few `confirm` items, and s
 - Each phase has a clear **done when**.
 
 ### Step 7. Design the agent team
-Use Part 3, scaled to the size from Step 0. **S**: no team, just one independent check. **M**: Lead + a few workers + Verifier, each with a job card. **L**: full structure, with a **head agent per workstream**, a **Lead** that reviews the heads, and an **independent Verifier**. Never add agents just to fill the template.
+Use Part 3, scaled to the size from Step 0. **S**: no team, just one independent check. **M**: Lead + a few workers + Verifier, each with a job card. **L**: full structure with a **Lead** and an **independent Verifier**; add a **head agent per workstream** only when more than 4 workstreams run at once (otherwise the Lead coordinates the workers directly). Never add agents just to fill the template.
 
 ### Step 7b. Decide how many sessions, and the final check
 You decide the number from the size of the task. Use as few as will do the job well; never pad.
@@ -150,7 +150,7 @@ Before any work starts, the handover says which model and effort level each sess
 - **Escalate, don't loop.** If an agent fails its "done when" twice, or says it's stuck, the Lead reruns that card one step up (raise effort first, then Haiku→Sonnet→Opus) and notes it in STATUS.md. Never drop a level mid-task to save tokens.
 - **Sessions (Step 7b):** group work of similar difficulty so whole sessions can run on Sonnet. Don't split tightly linked work just to switch models; the lost context costs more than it saves.
 - **A session can't pick its own model.** The owner (or the command that starts it) sets it. So the Start-here box, the reply, and every session start prompt say which model and effort to start on. If a session finds it's running on something else, it says so in its first message before working.
-- **Size S:** one line: "Run on <model>, <effort>, because <reason>."
+- **Size S:** one line: "Run on <model>, <effort>, because <reason>. Agents (including the checker): <model>, <effort>; pass the model on every Agent call." Without the agent part, agents silently run on the session's model.
 
 Write the result into the Start-here box, the job cards, the session table, and section 14 (Model plan).
 
@@ -300,9 +300,9 @@ Pick only the roles the work needs, scaled to size (Step 0). Size L uses most of
 | **Scout** (read-only, Explore type) | Maps the code or material before changes: finds every assumption, dependency and hard-coded value. | Never edits. Writes a list file. |
 | **Foundation builder** | Makes the Phase 0 changes. | **One agent, start to finish.** Foundation work split across agents conflicts. |
 | **Process / pipeline builder** | Builds the reusable process. First tests access to anything the plan depends on. | Proven on the smallest item before anything runs in parallel. |
-| **Workstream Head** (one per workstream) | Owns one workstream (an area, a module, a market, a customer…). Starts its workers, reads all their output, cross-checks it, sends weak work back, keeps a status file, signs the workstream off. | Checks and coordinates; does not do the work itself. |
+| **Workstream Head** (only when more than 4 workstreams run at once; otherwise the Lead does this) | Owns one workstream (an area, a module, a market, a customer…). Starts its workers, reads all their output, cross-checks it, sends weak work back, keeps a status file, signs the workstream off. | Checks and coordinates; does not do the work itself. |
 | **Workers**: researchers and builders (one per topic per workstream) | Do one narrow job each and write it to files. | Stay inside their card. Report to their Head. |
-| **Verifier** (fresh, one per workstream) | Checks a finished workstream independently: spot-checks facts against sources, tests the result. | Must be a **new agent that didn't do the work**, and reports to the **Lead, not the Head**. |
+| **Verifier** (fresh, one per workstream) | Checks a finished workstream independently against a **spot-check list in its card** (named items, not everything): checks facts against sources, tests the result. Max ~40 tool calls. Sonnet medium unless the work is high-stakes. | Must be a **new agent that didn't do the work**, and reports to the **Lead, not the Head**. A check, not a rebuild. |
 | **QA / Regression** | After every merge, runs the tests and performance checks on everything done so far. Starts early on the biggest item. | Reports regressions before the next merge. |
 
 ### 3.2 Chain of command (draw it in every handover)
@@ -322,9 +322,11 @@ Lead
 - **Parallel builds** run each in its **own git worktree** on its own branch. A builder that needs a shared change asks its Head, who passes it to the Lead; the Lead makes it once on main, and builders rebase.
 - **Research agents start on day one** in the background (they need no code), in batches to avoid rate limits.
 - Results come back to the main session as **short summaries**; the detail goes into files.
+- **Keep every agent short.** Each call re-reads the agent's whole context, so an agent at 300k context costs about 4× one at 80k. Size each card to finish in about 60 tool calls; chain several short agents through files rather than running one long one. (Dec 2026 logs: long agents were over half of all tokens spent.)
 
 ### 3.4 Rules for every agent (include this block in every handover)
 - Stay inside your card. If you need something outside it, stop and report to the agent above you.
+- **Stop at about 60 tool calls** (Verifiers: 40). If you aren't done by then, write a short handback file (done, left, file paths) and report. The agent above you starts a fresh agent from that file.
 - Every fact has a **source link**. Anything unconfirmed is marked `"confirm": true`. Never guess a number.
 - Never copy copyrighted text, images or designs from sources. Facts only.
 - Report to the agent above you with a **short summary**: what you did, counts, gaps, conflicts, file paths.
@@ -335,6 +337,7 @@ Lead
 ### <ID>. <Agent name> (<type>, how many)
 **Job:** <one or two sentences: what it is for>
 - **Model / effort:** <Opus / Sonnet / Haiku>, <low / medium / high>. <one-line reason>
+- **Size:** fits in about 60 tool calls (Verifier: 40). If it can't, split it into more cards.
 - **Starts when:** <trigger>
 - **Input / sources:** <files, sites, systems it uses; preferred sources first>
 - **Does:** <the steps>
@@ -381,8 +384,8 @@ The Lead gives each agent its card as its prompt when starting it, so every agen
 - [ ] The "ask the owner first" list is there.
 
 **Agents**
-- [ ] Every agent has its own job card.
-- [ ] Every workstream has a Head; the Lead reviews every Head.
+- [ ] Every agent has its own job card, sized to finish in about 60 tool calls (Verifiers 40, with a spot-check list).
+- [ ] Heads only where more than 4 workstreams run at once; the Lead reviews every Head.
 - [ ] The Verifier is independent and reports to the Lead.
 - [ ] It says what not to split.
 - [ ] The review trail (files + PRs) is required.
